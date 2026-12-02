@@ -66,44 +66,71 @@ export function Board() {
     setInput("");
   }
 
+  const statusOf = (q: (typeof rows)[number]["q"]) => {
+    const d = q.data; const w = d?.window;
+    return !d ? (q.isError ? "error" : "loading") : !w ? "unreadable" : !w.found ? "none" : w.live ? "live" : "expired";
+  };
+  const live = rows.filter((r) => statusOf(r.q) === "live").length;
+  const expired = rows.filter((r) => statusOf(r.q) === "expired").length;
+  const none = rows.filter((r) => statusOf(r.q) === "none").length;
+  const order: Record<string, number> = { expired: 0, none: 1, unreadable: 2, error: 2, loading: 3, live: 4 };
+  const [search, setSearch] = useState("");
+  const [copied, setCopied] = useState<string | undefined>();
+  const shown = rows
+    .filter((r) => r.evm.toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) => order[statusOf(a.q)] - order[statusOf(b.q)]);
+  const pill: Record<string, [string, string]> = {
+    live: ["LIVE", "p-live"], expired: ["EXPIRED", "p-exp"], none: ["NO WINDOW", "p-none"],
+    unreadable: ["UNREADABLE", "p-none"], error: ["ERROR", "p-none"], loading: ["...", "p-none"],
+  };
+  const copy = (a: string) => { navigator.clipboard?.writeText(a); setCopied(a); setTimeout(() => setCopied(undefined), 1200); };
+
   return (
-    <section style={{ marginBottom: "2rem" }}>
-      <h2 style={{ fontSize: "1.4rem" }}>
-        {cannot} of {list.length} relayers cannot send transactions right now
-      </h2>
-      {unreadable > 0 && <p>{unreadable} could not be read from the REST API; they are not counted above.</p>}
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" }}>
-        <thead>
-          <tr style={{ textAlign: "left" }}>
-            <th>Account</th><th>Status</th><th>Blocks left</th><th>Txs left</th><th>Value left (uqor)</th><th>Balance</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ evm, q }) => {
-            const d = q.data;
-            const w = d?.window;
-            const status = !d ? (q.isError ? "error" : "loading...") : !w ? "unreadable" : !w.found ? "no window" : w.live ? "LIVE" : "EXPIRED";
-            return (
-              <tr key={evm} style={{ borderTop: "1px solid #ddd" }}>
-                <td title={d?.qor}><code>{evm.slice(0, 10)}...{evm.slice(-6)}</code>{connected?.toLowerCase() === evm.toLowerCase() && " (you)"}</td>
-                <td><b>{status}</b></td>
-                <td>{w?.found ? w.remainingBlocks.toString() : "-"}</td>
-                <td>{w?.found ? w.remainingTxs.toString() : "-"}</td>
-                <td>{w?.found ? w.remainingValue.toString() : "-"}</td>
-                <td>{d?.uqor !== undefined ? fmtQor(d.uqor) : d?.balanceError ? `unreadable (${d.balanceError})` : "..."}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <div style={{ marginTop: "1rem", display: "flex", gap: 8 }}>
-        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="0x... address to add" style={{ flex: 1, padding: 6 }} />
-        <button type="button" onClick={addAddress}>Add to board</button>
+    <section>
+      <div className="hero">
+        <div className="card big">
+          <div className="num">{cannot} <span style={{ opacity: 0.6, fontSize: "0.5em" }}>of {list.length}</span></div>
+          <div className="lbl">relayers cannot send transactions right now</div>
+        </div>
+        <div className="card stat"><div className="num" style={{ color: "#4ade80" }}>{live}</div><div className="lbl">Live</div></div>
+        <div className="card stat"><div className="num" style={{ color: "#f87171" }}>{expired}</div><div className="lbl">Expired</div></div>
+        <div className="card stat"><div className="num" style={{ color: "#a8b3cc" }}>{none}</div><div className="lbl">No window</div></div>
       </div>
-      {err && <p style={{ color: "crimson" }}>{err}</p>}
-      <p style={{ fontSize: "0.8rem", color: "#666" }}>
-        Live data from api-testnet.qore.host (Diana testnet). Refreshes every 15 s. Testnet only.
-      </p>
+      {unreadable > 0 && <p className="note">{unreadable} could not be read from the REST API; they are not counted above.</p>}
+      <div className="toolbar">
+        <input className="in" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search address..." />
+      </div>
+      <div className="card scroll">
+        <table>
+          <thead>
+            <tr><th>Account</th><th>Status</th><th>Blocks left</th><th>Txs left</th><th>Balance</th></tr>
+          </thead>
+          <tbody>
+            {shown.map(({ evm, q }) => {
+              const d = q.data; const w = d?.window; const st = statusOf(q);
+              return (
+                <tr key={evm}>
+                  <td title={d?.qor}>
+                    <span className="mono">{evm.slice(0, 8)}...{evm.slice(-6)}</span>{" "}
+                    <button type="button" className="btn ghost" onClick={() => copy(evm)}>{copied === evm ? "copied" : "copy"}</button>
+                    {connected?.toLowerCase() === evm.toLowerCase() && " (you)"}
+                  </td>
+                  <td><span className={`pill ${pill[st][1]}`}>{pill[st][0]}</span></td>
+                  <td>{w?.found ? w.remainingBlocks.toString() : "-"}</td>
+                  <td>{w?.found ? w.remainingTxs.toString() : "-"}</td>
+                  <td>{d?.uqor !== undefined ? fmtQor(d.uqor) : d?.balanceError ? "unreadable" : "..."}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="toolbar" style={{ marginTop: 16 }}>
+        <input className="in" value={input} onChange={(e) => setInput(e.target.value)} placeholder="0x... address to add" />
+        <button type="button" className="btn" onClick={addAddress}>Add to board</button>
+      </div>
+      {err && <p className="err">{err}</p>}
+      <p className="note">Refreshes every 15 s.</p>
     </section>
   );
 }

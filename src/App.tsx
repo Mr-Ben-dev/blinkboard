@@ -61,30 +61,32 @@ export function App() {
   const rejection = send.error ? classifyEvmWindowRejection(send.error) : undefined;
 
   return (
-    <main style={{ fontFamily: "system-ui, sans-serif", maxWidth: 720, margin: "2rem auto", padding: "0 1rem" }}>
-      <h1>Blinkboard</h1>
-      <p>A live health board for QoreChain dApp relayers. Testnet only.</p>
+    <main className="wrap">
+      <div className="top">
+        <span className="brand">QoreChain · Diana testnet</span>
+        <ConnectButton />
+      </div>
+      <h1>Blinkboard — is your relayer up?</h1>
+      <p className="sub">A live health board for QoreChain dApp relayers. Latest block: {block?.toString() ?? "..."}</p>
       <Board />
-      <h2 style={{ fontSize: "1.2rem" }}>Connect and send (QoreChain EVM template)</h2>
-      <ConnectButton />
-      <p>Latest block: {block?.toString() ?? "..."}</p>
-
-      {isConnected && address && chainId ? (
-        <section>
-          <p>
-            Account <code>{address}</code> on chain {chainId}
-          </p>
-          <p>Balance: {balance ? `${formatEther(balance.value)} QOR` : "..."}</p>
-          <WindowStatus address={address} chainId={chainId} />
-          <button type="button" disabled={send.isPending} onClick={() => send.sendTransaction({ to: address, value: 0n })}>
-            Send 0 QOR to yourself
-          </button>
-          {send.data && <p>Sent: {send.data}</p>}
-          {send.error && <p>Refused: {rejection ? REMEDY[rejection] : send.error.message}</p>}
-        </section>
-      ) : (
-        <p>Connect a wallet to read your account.</p>
-      )}
+      <h2>Your account</h2>
+      <div className="card">
+        {isConnected && address && chainId ? (
+          <section>
+            <p>Account <code>{address}</code> on chain {chainId}</p>
+            <p>Balance: {balance ? `${formatEther(balance.value)} QOR` : "..."}</p>
+            <WindowStatus address={address} chainId={chainId} />
+            <button type="button" className="btn" disabled={send.isPending} onClick={() => send.sendTransaction({ to: address, value: 0n })}>
+              Send 0 QOR to yourself
+            </button>
+            {send.data && <p>Sent: {send.data}</p>}
+            {send.error && <p className="err">Refused: {rejection ? REMEDY[rejection] : send.error.message}</p>}
+          </section>
+        ) : (
+          <p className="note">Connect a wallet to read your account.</p>
+        )}
+      </div>
+      <footer>Testnet only · Data read live from Diana REST · Built with create-qorechain-dapp</footer>
     </main>
   );
 }

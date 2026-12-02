@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/api/rest/:path*", "destination": "/api/proxy?p=:path*" }
+  ]
+}

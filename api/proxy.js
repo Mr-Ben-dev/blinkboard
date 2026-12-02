@@ -1,5 +1,6 @@
 // Vercel serverless proxy: GET-only, allowlisted read paths on the Diana testnet REST API.
-// api-testnet.qore.host sends no CORS headers, so the browser calls /api/rest/... instead.
+// api-testnet.qore.host sends no CORS headers, so the browser calls /api/rest/... instead
+// (vercel.json rewrites /api/rest/:path* to /api/proxy?p=:path*).
 const UPSTREAM = "https://api-testnet.qore.host";
 const BECH32 = "[qpzry9x8gf2tvdw0s3jn54khce6mua7l]";
 const ALLOW = [
@@ -12,7 +13,7 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "method not allowed" });
   }
-  const path = (req.url || "").split("?")[0].replace(/^\/api\/rest/, "");
+  const path = "/" + String(req.query?.p ?? "").replace(/^\/+/, "");
   if (!ALLOW.some((re) => re.test(path))) {
     return res.status(404).json({ error: "path not allowed" });
   }

@@ -11,8 +11,9 @@
  *   - the template test account's window state (historical reference)
  *
  * Uses only deps already installed in this repo (viem + @qorechain/evm).
- * Needs tsx to run: `npm i -D tsx` (not installed — this script is a
- * verification helper, not part of the app bundle).
+ * tsx is installed as a devDependency; typechecked via
+ * `npm run typecheck:scripts`. This script is a verification helper, not
+ * part of the app bundle.
  */
 import { createPublicClient, http, keccak256, toHex } from "viem";
 import { evmWindowStatus, qorechainTestnet, toQorAddress } from "@qorechain/evm";

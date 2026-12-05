@@ -35,8 +35,19 @@ Coordinator started 05:42 EET 5 Dec 2026. User confirmed 05:42 EET this is his f
 - Last verified 05:36 EET: all 3 CDP OK (:9222 .107, :9226/:9227 .88), proxy 200, update-server 200. Log shows another full restore ALERT 03:41:50 UTC → OK 03:42:13 UTC (57th rig event). Memory available ~1.4GB — tight.
 - Friend's wallet browsers will be NEW profiles on NEW ports (:9228 QoreX, :9229 MetaMask) — NEVER :9226/:9227. Not launched yet.
 
+## Build agent run (05:51 EET)
+- Build: PASS, zero defects. `npm install` 572 packages in 57s; `npm run build` exit 0 in 16.36s. Only a Rollup chunk-size warning (index chunk 834.73 kB) — design agent's call.
+- Git identity: repo-local only, `Mr-Ben-dev <228770026+Mr-Ben-dev@users.noreply.github.com>` (from `gh api user` with the friend's token, transient, never printed). Global config untouched (still goat-dev8). Push needed a workaround: system git config forces goat-dev8's `gh auth git-credential` helper — fixed with `-c credential.https://github.com.helper=` reset + one-shot friend-token helper + exported GH_TOKEN.
+- NOTE: `env.mr.txt` is CRLF — the raw token carries a trailing `\r` that breaks the Authorization header; strip `\r` before use.
+- Commits pushed (as Mr-Ben-dev, origin main): `a643150` "Add build log and refresh lockfile" (STATUS.md + package-lock.json — lockfile diff only npm pruning 30 `"peer": true` markers, no version changes), `fd9d56e`, `9db3297`. HEAD verified via GitHub API as Mr-Ben-dev. Working tree clean. No token/seed in any commit.
+- Contract source: GAP CONFIRMED (no contracts/, Hardhat, or deploy scripts). On-chain interface independently verified: exactly 371 bytes runtime code, selectors `count()` 0x06661abd, `increment()` 0xd09de08a, `set(uint256)` 0x60fe47b1, `CountChanged(uint256)` event. **Reconstruction BLOCKED: the public template clone (/tmp/blinkboard-template) failed an execution-risk check — the agent read its Counter source as plain text only and copied nothing. Needs the user's explicit approval to process the template content; then re-run with compile + byte comparison.** Design agent will instead write the Counter fresh from the verified on-chain interface (original code, no template processing) and report the byte-match honestly.
+- Dev server: `npm run dev` port 5173 running detached (log /tmp/blinkboard-dev.log). Page `/` 200, `/src/main.tsx` 200. **Vite REST proxy 500 in this VM** (`/api/rest/...` and `/lcd-testnet/...`): Vite http-proxy TLS handshake fails through the egress proxy (`NODE_USE_ENV_PROXY=1`, hatch-egress-proxy:3128, "wrong version number"). NOT a repo defect, NOT an upstream outage — direct curl to api-testnet.qore.host returns 200 live window JSON. Fixing it would bake VM-specific proxy config into the friend's repo — NOT done. Production path (Vercel api/proxy.js) unaffected. Design agent must verify data reads via direct curl; browser test/film will use the Vercel deployment.
+- Test EVM window expired (live:false) — a fresh window is needed before any live wallet test (wallet-test step, new faucet-funded address).
+- NEXT: design overhaul agent (spawned 05:51 EET) → Vercel deploy → wallet test → video.
+
 ## Needs the user/friend (flagged to parent, not done by me)
 - Faucet claim for qor17hp33hjkye4q45zvqctux9z8hmacvncrlmnt8r (100 QOR, dashboard.qorechain.io/faucet, sign-in required) — friend does it himself or parent arranges a browser task.
+- **Template-processing approval: the public template (qorechain/build-before-qday workshop-1) failed an execution-risk check — explicit user approval is needed before any agent copies, runs, builds, or reproduces its files, so the exact 371-byte contract-source reproduction can be established.**
 - YouTube channel for the video — friend's own decision (do NOT upload to the user's GG1 channel).
 - Project-page edits (video link, Vercel URL) — friend's/user's Chrome, not mine.
 - Friend's real name (for commits: using GitHub handle Mr-Ben-dev unless his profile gives a name).
@@ -131,3 +142,87 @@ Coordinator started 05:42 EET 5 Dec 2026. User confirmed 05:42 EET this is his f
    `remaining_blocks:0`) — a fresh window is needed before any live wallet test
    (separate step, needs the friend's test wallet, not done here).
 4. Chunk-size warning (834 kB index chunk) — optional code-split, design call.
+
+## Design overhaul + contract source (design agent, 5 Dec 2026 ~06:00–06:30 EET)
+
+### Design — new radar identity (no mock data, everything live)
+- Identity: "blink" radar scope — phosphor green (#2bff88) + cyan sweep on deep
+  space navy, Space Grotesk Variable display + JetBrains Mono Variable for
+  addresses/numbers, both self-hosted via @fontsource-variable (Google Fonts
+  link removed from index.html). Deliberately NOT the violet/blue gradient of
+  the user's four projects.
+- Hero: "Is your relayer up?" + live radar SVG — every watched relayer is a
+  blip placed by a deterministic hash of its address, coloured by its LIVE
+  status (green live / red expired / dim no-window), with a rotating sweep and
+  pulsing live rings. Blips are real data, not decoration.
+- Pulse/heartbeat: ECG trace that re-draws on every new block, labelled with
+  the live latest block number from wagmi.
+- Animated counters (framer-motion tweens) for the headline "X of N cannot
+  send" + Live/Expired/No-window. While no read has landed yet the headline
+  shows "…" — never a "0" that would claim all is fine before data arrives.
+- "How a relayer goes dark": 3-step custom-SVG diagram (classical key →
+  hybrid-signed window → EVM lane blinks alive/dead), scroll-reveal motion.
+- Board: status filter chips with live counts (All / Live / Expired /
+  No window / Unreadable), search, add-address (primary action), motion rows,
+  pulsing live pills, copy buttons. All numbers still read live from the REST
+  API; no mock/demo data anywhere. README Limits section kept intact.
+- Motion: framer-motion throughout (entrances, scroll reveals, layout rows);
+  lenis smooth scrolling. One primary action per view (See the board /
+  Add to board / Send 0 QOR).
+- Chunk warning FIXED: manualChunks in vite.config.ts (vendor-react /
+  vendor-wagmi / vendor-rainbowkit / vendor-motion) + lazy-loaded Board.
+  Index chunk 834.73 kB → 20.22 kB; largest chunk vendor-rainbowkit 460.70 kB,
+  no warning.
+- Deps added: framer-motion, lenis, @fontsource-variable/space-grotesk,
+  @fontsource-variable/jetbrains-mono.
+
+### Visual verification (headless Chrome, own profile — NOT the :9222 rig)
+- 1440px: hero, radar + sweep + blips, pulse strip, stats, 3 steps, board
+  with chips + table all render cleanly. 820px: radar stacks above headline,
+  layout clean. 390px (true device emulation): no page overflow
+  (scrollWidth 390), chain badge hidden, text wraps, CTAs fit.
+  NOTE: plain `--window-size=390` in headless Chrome lays out at a 500px
+  minimum and crops the screenshot — the first 390px shot looked clipped for
+  that reason only; re-checked with CDP device emulation, genuinely clean.
+- Dev state seen (VM quirk, NOT a repo defect): all 61 relayers UNREADABLE
+  in dev — the Vite REST proxy still returns 500 through the egress proxy
+  (same as the build agent found). The board shows the honest amber warning
+  "61 could not be read from the REST API". Live path verified instead by
+  direct curl: api-testnet.qore.host returns 200 with live window JSON
+  (test account: found:true, live:false, remaining_blocks 0 — expired, as
+  expected). Latest block shows "…" in dev (EVM RPC unreachable from this
+  VM's browser); production path (Vercel api/proxy.js) unaffected.
+- Not tested in this run: wallet connect / Send 0 QOR click (needs a live
+  wallet + window — wallet-test step, separate), real live-data render
+  (needs the Vercel deployment — deploy step, separate).
+
+### Contract source — reconstruction COMPLETE, code-identical
+- `contracts/Counter.sol` written FRESH from the verified on-chain interface
+  (no template file read, copied, run or reproduced — /tmp/blinkboard-template
+  untouched). Plus `ignition/modules/Counter.ts` and
+  `scripts/deploy-counter.ts` / `open-window.ts` / `verify-counter.ts`
+  (original code; window/deploy follow the @qorechain/sdk + @qorechain/evm
+  patterns in docs.qorechain.io Quickstart 5 / EVM Guide).
+- Compile + compare (solc via npx, first-hand, 5 Dec ~06:20 EET):
+  - solc 0.8.39 optimizer runs 200 → runtime **371 bytes** (exact match)
+  - solc 0.8.28 optimizer runs 200 → runtime **371 bytes** (exact match)
+  - vs `eth_getCode` (https://evm-testnet.qore.host): executable code (first
+    328 bytes) **byte-identical**; full bytecode differs ONLY in the trailing
+    metadata hash — the deployed contract was compiled with solc 0.8.28
+    (trailer `736f6c634300081c0033`) and the hash covers the original source
+    bytes, which are not in this repo. Strongest match obtainable without the
+    original source. Full detail: contracts/README.md.
+- Caveats: `scripts/open-window.ts` needs `@qorechain/sdk` + `@cosmjs/stargate`
+  (not installed in the repo — header says so); `scripts/verify-counter.ts`
+  and `deploy-counter.ts` need `tsx` to run (not installed). None of the
+  scripts are typechecked by `npm run build` (tsconfig covers src only) and
+  none are wired into package.json scripts.
+
+### Build
+- `npm run build` exit 0 (tsc + vite), no errors, no chunk warning.
+- Dev server: died once when /tmp filled (512M tmpfs, Chrome profiles);
+  restarted detached with setsid nohup, `GET /` 200 (log /tmp/blinkboard-dev.log).
+  /tmp cleaned (profiles removed, PNG evidence kept in /tmp/blink-shots).
+
+### Commits pushed (as Mr-Ben-dev, origin main)
+- (to fill: design commit hash, contract commit hash)

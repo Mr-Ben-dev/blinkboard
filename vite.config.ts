@@ -24,4 +24,18 @@ export default defineConfig({
   plugins: [react()],
   server: { port: 5173, proxy },
   preview: { proxy },
+  build: {
+    // Split the heavy wallet/vendor code out of the first chunk so no single
+    // chunk exceeds the 500 kB warning limit (was one 834 kB index chunk).
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "vendor-react": ["react", "react-dom"],
+          "vendor-wagmi": ["wagmi", "viem", "@tanstack/react-query", "@qorechain/evm"],
+          "vendor-rainbowkit": ["@rainbow-me/rainbowkit", "@qorechain/qorex-rainbowkit"],
+          "vendor-motion": ["framer-motion", "lenis"],
+        },
+      },
+    },
+  },
 });

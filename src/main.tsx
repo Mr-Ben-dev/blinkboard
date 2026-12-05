@@ -1,4 +1,6 @@
 import "@rainbow-me/rainbowkit/styles.css";
+import "@fontsource-variable/space-grotesk";
+import "@fontsource-variable/jetbrains-mono";
 import "./styles.css";
 
 import { RainbowKitProvider } from "@rainbow-me/rainbowkit";

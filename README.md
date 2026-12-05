@@ -48,6 +48,18 @@ Test account: `0x063E4C07e844BE70F95a8bED61d8C836C055Bd4d` (`qor1qclycplggjl8p72
 Verify the native window-open tx:
 `curl https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/AB1BE6642ACF7C726234EF3FE58910D2D0509A9573A8D9F7F5463AEC04161294` returns `tx_response.code = 0`.
 
+## Contract source
+
+`contracts/Counter.sol` is written fresh from the deployed contract's verified
+on-chain interface (selectors `count()` 0x06661abd, `increment()` 0xd09de08a,
+`set(uint256)` 0x60fe47b1, `CountChanged(uint256)` event). Compiled with solc
+0.8.28, optimizer runs 200, its runtime is **371 bytes — the exact deployed
+size — and its executable code is byte-identical** to `eth_getCode` on Diana;
+only the trailing metadata hash differs (it hashes the source file, whose
+original bytes are not in this repo). Full comparison: `contracts/README.md`.
+`ignition/modules/Counter.ts` is the deploy module; `scripts/` holds
+`deploy-counter.ts`, `open-window.ts` and `verify-counter.ts`.
+
 ## Limits (honest)
 
 - Testnet only (Diana, chain 9800, `api-testnet.qore.host`). Nothing here runs on mainnet.

@@ -30,6 +30,30 @@ const REMEDY: Record<EvmWindowRejection, string> = {
 };
 
 /**
+ * True when the send failed because the user rejected it in their wallet.
+ * A rejection is not a window error, so the REMEDY map never matches it —
+ * without this check the site showed the raw viem error dump instead.
+ */
+function isUserRejection(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const e = err as {
+    name?: string;
+    message?: string;
+    walk?: (fn: (inner: unknown) => boolean) => unknown;
+  };
+  if (e.name === "UserRejectedRequestError") return true;
+  if (typeof e.walk === "function") {
+    try {
+      if (e.walk((inner) => (inner as { name?: string })?.name === "UserRejectedRequestError"))
+        return true;
+    } catch {
+      // fall through to the message check
+    }
+  }
+  return /user rejected/i.test(e.message ?? "");
+}
+
+/**
  * The REST API of each chain, through the dev server's proxy (vite.config.ts):
  * the public REST endpoints send no CORS headers. Same chains as
  * QORECHAIN_REST_ENDPOINTS.
@@ -95,6 +119,7 @@ export function App() {
   const { data: block } = useBlockNumber({ watch: true });
   const send = useSendTransaction();
   const rejection = send.error ? classifyEvmWindowRejection(send.error) : undefined;
+  const userRejected = send.error ? isUserRejection(send.error) : false;
 
   // Addresses the user adds to the board this session (persisted nowhere — the
   // board re-reads the on-chain list on every load).
@@ -269,7 +294,11 @@ export function App() {
                 </p>
               )}
               {send.error && (
-                <p className="err">Refused: {rejection ? REMEDY[rejection] : send.error.message}</p>
+                <p className="err">
+                  {userRejected
+                    ? "You rejected the request in your wallet. Nothing was sent."
+                    : `Refused: ${rejection ? REMEDY[rejection] : send.error.message}`}
+                </p>
               )}
             </div>
           ) : (

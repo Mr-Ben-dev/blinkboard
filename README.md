@@ -66,4 +66,4 @@ original bytes are not in this repo). Full comparison: `contracts/README.md`.
 - The EVM send and the deploy were made with the Hardhat template scripts using the test wallet from the seed, not the QoreX browser wallet (which cannot sign EVM transactions yet). The Board itself sends nothing.
 - Whether the window open counts as the hybrid-signed transaction is the judges' call. It is a native-lane message signed with the account's ML-DSA-87 key.
 - The Board reads public REST data. An account with no window is shown as "no window". An account that cannot be read is shown as unreadable and is not counted in the headline.
-- The template's "Send 0 QOR" button is kept as the template demo. It is refused unless the connected account has a live window.
+- The template's "Send 0 QOR" button is kept as the template demo. It needs a live window to send — but with an expired window QoreX does not simply refuse: observed 5 Dec 2026, it offers to open a fresh 1-transaction window as part of the send (signed with the account's hybrid ML-DSA-87 key, replacing any window you have open). Approving that offer sends the transaction; rejecting it sends nothing.

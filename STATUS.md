@@ -225,4 +225,9 @@ Coordinator started 05:42 EET 5 Dec 2026. User confirmed 05:42 EET this is his f
   /tmp cleaned (profiles removed, PNG evidence kept in /tmp/blink-shots).
 
 ### Commits pushed (as Mr-Ben-dev, origin main)
-- (to fill: design commit hash, contract commit hash)
+- `d40a737` "Overhaul design: radar identity, live pulse, animated counters"
+  (15 files), `defe99e` "Add Counter source reconstructed from the on-chain
+  interface" (7 files) — pushed 5 Dec ~06:35 EET, `9db3297..defe99e main -> main`.
+  Verified on GitHub via API: both commits author Mr-Ben-dev
+  <228770026+Mr-Ben-dev@users.noreply.github.com>, login Mr-Ben-dev. Working
+  tree clean. No token/seed in any commit.

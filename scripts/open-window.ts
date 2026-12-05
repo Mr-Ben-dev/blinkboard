@@ -6,27 +6,31 @@
  *        was derived from). Never commit it; never print it.
  *
  * The window is a native-lane MsgOpenEVMWindow, signed hybrid (secp256k1 +
- * ML-DSA-87) through @qorechain/sdk 0.14.0 (`signAndBroadcastHybrid`, broadcast
+ * ML-DSA-87) through @qorechain/sdk 0.14.0 (`EthNativeSigner`, broadcast
  * via a @cosmjs/stargate StargateClient on the testnet RPC endpoint).
  * Opening replaces any open window. Defaults: 600 blocks, 5 txs,
  * 3,750,000 uqor (the same bounds as the window opened for the original
  * Counter deploy, tx AB1BE6642ACF7C726234EF3FE58910D2D0509A9573A8D9F7F5463AEC04161294).
  *
- * NOT RUN LIVE by the deploy agent: it needs the deployer's MNEMONIC, which
- * is not in this repo. Typechecked only (`npm run typecheck:scripts`).
+ * Signer note (5 Dec 2026, live failure): the first version used
+ * `signAndBroadcastHybrid` + `directSignerFromPrivateKey`, which encodes the
+ * signer pubkey as `/cosmos.crypto.secp256k1.PubKey`. The friend's on-chain
+ * account stores `/cosmos.evm.crypto.v1.ethsecp256k1.PubKey`, so the chain
+ * rejected the broadcast with code 8 ("pubKey does not match signer
+ * address"). `EthNativeSigner` encodes the ethsecp256k1 pubkey type URL,
+ * which is what QoreX-created accounts carry. Do not switch back.
+ *
  * The account must already have a registered ML-DSA-87 key; the script does
  * not register one.
  */
 import { StargateClient } from "@cosmjs/stargate";
-import { hexToBytes } from "viem";
 import {
+  EthNativeSigner,
   createClient,
   deriveUnifiedAccount,
-  directSignerFromPrivateKey,
   fetchEvmWindow,
   openEvmWindowMsg,
   qorechainRegistry,
-  signAndBroadcastHybrid,
 } from "@qorechain/sdk";
 
 async function fetchSequence(rest: string, address: string): Promise<{ accountNumber: bigint; sequence: bigint }> {
@@ -54,7 +58,11 @@ async function main() {
   const client = createClient({ network: "testnet" });
   const rest = client.network.endpoints.rest;
   const account = await deriveUnifiedAccount(mnemonic);
-  const signer = await directSignerFromPrivateKey(hexToBytes(account.privateKey as `0x${string}`), "qor");
+  const signer = new EthNativeSigner(account, {
+    registry: qorechainRegistry(),
+    rest,
+    signMode: "hybrid",
+  });
 
   const { accountNumber, sequence } = await fetchSequence(rest, account.cosmos);
   const fee = await client.fees.estimate();
@@ -68,17 +76,12 @@ async function main() {
 
   const transport = await StargateClient.connect(client.network.endpoints.rpc);
   try {
-    const result = await signAndBroadcastHybrid({
-      registry: qorechainRegistry(),
-      signer,
-      pqcKeypair: account.pqc,
-      messages: [open],
-      fee,
+    const result = await signer.signAndBroadcast(transport, {
       chainId: client.network.chainId,
       accountNumber,
       sequence,
-      rest,
-      transport,
+      messages: [open],
+      fee,
     });
     console.log("Window-open tx:", result.transactionHash, "height:", result.height);
   } finally {
@@ -86,7 +89,9 @@ async function main() {
   }
 
   const w = await fetchEvmWindow({ rest, address: account.cosmos });
-  console.log("Window now:", JSON.stringify({ found: w.found, live: w.live, remainingBlocks: w.remainingBlocks, remainingTxs: w.remainingTxs }));
+  // fetchEvmWindow returns BigInts; stringify them explicitly (plain
+  // JSON.stringify throws "Do not know how to serialize a BigInt").
+  console.log("Window now:", JSON.stringify({ found: w.found, live: w.live, remainingBlocks: String(w.remainingBlocks), remainingTxs: String(w.remainingTxs) }));
 }
 
 main().catch((e) => {

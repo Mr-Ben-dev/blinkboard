@@ -56,6 +56,14 @@ Coordinator started 05:42 EET 5 Dec 2026. User confirmed 05:42 EET this is his f
 - Still open: wallet connect / "Send 0 QOR" untested (wallet-test step); no live-data render verified in-browser (needs Vercel deploy); scripts/open-window.ts needs @qorechain/sdk + @cosmjs/stargate (not installed) and verify-/deploy-counter.ts need tsx (not installed) — not typechecked by the build (tsconfig covers src only), not wired into package.json (deploy agent to handle). Dev server died once when /tmp filled (512M tmpfs, Chrome profiles); restarted detached with setsid nohup, GET / 200.
 - NEXT: Vercel deploy agent (spawned 06:04 EET) → wallet test → video.
 
+## Deploy agent run (06:13 EET)
+- Deploy DONE: production **https://blinkboard-plum.vercel.app** (friend's Vercel account, authenticated as mr-ben-dev; project `blinkboard`; linked via `vercel link`; friend's VERCEL_TOKEN only, transient, never printed). First deploy from aa4d438, redeployed from cf4cea9 so production tracks HEAD (e3b262a). `vercel link` added `.env*` to .gitignore (covers generated .env.local with its OIDC token — gitignored, not committed).
+- Bundle MATCH: fresh local `npm run build` vs live HTML — all 5 asset hashes identical: index-KbJBNMIo.js, index-CkRBj69t.css, vendor-motion-BdqyISgK.js, vendor-wagmi-BhnsFxxJ.js, vendor-rainbowkit-B3cUiaxs.js. Re-verified identical after the redeploy.
+- Vercel proxy LIVE, real chain state: `/api/rest/qorechain/pqc/v1/evm_window/qor1qcly…` → 200 (found:true, live:false, opened 11173489, expiry 11174089, max_txs 5, used_txs 2 — expired as expected). `/api/rest/cosmos/bank/v1beta1/balances/…` → 200 (uqor 18847019 + 3 ERC-20 balances).
+- Scripts FIXED: installed @qorechain/sdk 0.14.0, @cosmjs/stargate 0.39.0, tsx 4.23.15, @types/node as devDependencies; tsconfig.scripts.json + `npm run typecheck:scripts` → exit 0. Real find: open-window.ts was wrong against SDK 0.14.0 (5 type errors: createClient({rest}), deriveUnifiedAccount(client,…), client.transport, result.hash, qorechainRegistry factory) — rewritten to the verified API (createClient({network:"testnet"}), deriveUnifiedAccount(mnemonic), signAndBroadcastHybrid via StargateClient on rpc-testnet.qore.host, result.transactionHash). verify-counter.ts RUN LIVE via tsx: all pass (371 bytes MATCH, all 3 selectors + CountChanged topic, count() = 0, window found=true live=false). open-window.ts / deploy-counter.ts NOT run live (need mnemonic/private key + live window) — stated plainly in script headers.
+- Commits pushed as the friend: `cf4cea9` "Deploy to Vercel + fix scripts deps and typecheck", `e3b262a` "Record cf4cea9 redeploy in status log". Remote HEAD e3b262a; working tree clean; no tokens/secrets in any commit.
+- NEXT: wallet prep agent (spawned 06:13 EET) → browser-task wallet test → video.
+
 ## Needs the user/friend (flagged to parent, not done by me)
 - Faucet claim for qor17hp33hjkye4q45zvqctux9z8hmacvncrlmnt8r (100 QOR, dashboard.qorechain.io/faucet, sign-in required) — friend does it himself or parent arranges a browser task.
 - **Template-processing approval: the public template (qorechain/build-before-qday workshop-1) failed an execution-risk check — explicit user approval is needed before any agent copies, runs, builds, or reproduces its files, so the exact 371-byte contract-source reproduction can be established.**
@@ -251,3 +259,50 @@ Coordinator started 05:42 EET 5 Dec 2026. User confirmed 05:42 EET this is his f
 - Scripts fixed (this deploy): installed @qorechain/sdk 0.14.0 + @cosmjs/stargate 0.39.0 + tsx 4.23.15 + @types/node as devDependencies; added tsconfig.scripts.json + `npm run typecheck:scripts`. open-window.ts was WRONG against SDK 0.14.0 (createClient({rest}), deriveUnifiedAccount(client,…), client.transport, result.hash) — rewrote it to the real API: createClient({network:"testnet"}), deriveUnifiedAccount(mnemonic), directSignerFromPrivateKey, signAndBroadcastHybrid via StargateClient on rpc-testnet.qore.host, result.transactionHash. `npm run typecheck:scripts` exit 0. verify-counter.ts RUN LIVE via tsx: 371 bytes MATCH, all selectors + event topic present, count()=0, test window found=true live=false. open-window.ts NOT run live (needs the deployer's MNEMONIC, not in this repo) and deploy-counter.ts NOT run live (needs PRIVATE_KEY + a live window; Counter already deployed, script refuses to redeploy) — both typecheck only, stated in their headers.
 - Commits pushed as Mr-Ben-dev (friend token, transient shell var only): `6c478cd` "Deploy to Vercel + fix scripts deps and typecheck" (7 files).
 - NEXT: wallet test → video.
+
+## Wallet prep (06:20 EET, wallet-prep agent)
+
+- Rig first: :9222 / :9226 / :9227 all CDP-OK (Chrome 158; :9222 .107, wallets .88);
+  `free` available ~1.3 GB; healthcheck.log last OK 2026-12-05 03:42:15 UTC (full
+  stack restart). Nothing restarted, nothing touched.
+- Faucet: **new video address STILL UNFUNDED** — `qor17hp33hjkye4q45zvqctux9z8hmacvncrlmnt8r`
+  balances `[]`, no account on chain, no window. The faucet claim has NOT landed.
+  The VIDEO cannot be filmed on that address until the claim lands. (REST host
+  correction: the SDK endpoints are `api-testnet.qore.host` / `rpc-testnet.qore.host`,
+  NOT `rest-diana.qorechain.io` — direct curl to the latter times out.)
+- Fallback (friend's wallet): seed from `env.mr.txt` derived transiently via
+  `deriveUnifiedAccount` — **MATCHES** the expected account exactly:
+  `qor1qclycplggjl8p72630kkrkxgxmq9t02dxc64fq` /
+  `0x063E4C07e844BE70F95a8bED61d8C836C055Bd4d`. Balance **18,847,019 uqor
+  (18.847019 QOR)** + 3 ERC-20 balances. Old window expired (opened 11173489,
+  expiry 11174089, used 2/5).
+- **Window OPENED LIVE for the friend's account** — tx
+  `3838340682148D987D54F76203FBC0CEBFDC71D470B7C175CB9802ED067C30E5`, height
+  **11303753**, expiry **11304353** (600 blocks, 5 txs, max 3,750,000 uqor,
+  any-contract scope). Verified on chain: found:true, live:true, used 0/5,
+  remaining_blocks 567 at 04:20 UTC (~45–65 min left — browser task must run NOW).
+- **Script bug found + fixed live:** `scripts/open-window.ts` (as rewritten by the
+  deploy agent) used `signAndBroadcastHybrid` + `directSignerFromPrivateKey`,
+  which encodes the pubkey as `/cosmos.crypto.secp256k1.PubKey`; the friend's
+  on-chain account stores `/cosmos.evm.crypto.v1.ethsecp256k1.PubKey`, so the
+  chain rejected the broadcast (code 8, "pubKey does not match signer address").
+  Rewrote it to `EthNativeSigner` (ethsecp256k1 pubkey type URL, hybrid mode) —
+  broadcast succeeded first try. Also fixed the post-broadcast verify print,
+  which crashed on BigInt serialisation (`JSON.stringify` of BigInts) and made
+  the script exit 1 AFTER a successful broadcast. `npm run typecheck:scripts`
+  exit 0. Committed as Mr-Ben-dev (see below).
+- Friend browsers launched (fresh profiles, `setsid nohup`, mirrored
+  `relaunch-real-browsers.sh` flags, SPKI `snkxYg1o…` recomputed from the CA):
+  **:9228 QoreX** pid **24672** (`cft-profile-friend`), **:9229 MetaMask** pid
+  **24674** (`cft-profile-friend-mm`) — both CDP-OK Chrome 158.0.8127.88.
+  User's :9226/:9227 untouched. RAM was 1,294 MB available at launch, so both
+  were launched (threshold was ~1 GB for one-only).
+- Browser-task brief: `WALLET_TEST_BRIEF.md` — friend's seed (provided by parent
+  at run time, NOT in the file), Diana 9800 check, live-site checks (61 relayers,
+  latest block, count()=0), "Send 0 QOR to yourself" with the live window,
+  refusal-path attempt with the unfunded video address if possible, full defect
+  sweep. Seed handling rules restated in the brief.
+- NEXT: parent runs the browser task on :9228/:9229 NOW (window expires
+  ~05:25 UTC / 07:25 EET, estimate) → video (still blocked on the faucet claim
+  for the video address — film the test on the friend's wallet only if the
+  user/friend explicitly re-decides; the VIDEO itself must use the new address).

@@ -120,7 +120,7 @@ Coordinator started 05:42 EET 5 Dec 2026. User confirmed 05:42 EET this is his f
   pushed 2026-12-05 ~06:01 EET, `17b23bf..a643150 main -> main`. Author:
   Mr-Ben-dev <228770026+Mr-Ben-dev@users.noreply.github.com>. Verified on
   GitHub via API (commit author login Mr-Ben-dev).
-- `9f2f8a7` (this line's update — commit hash recorded after second push).
+- `fd9d56e` "Record pushed commit hash in build log" (STATUS.md hash update).
 
 ### Still open / needs decisions
 1. Contract source + Hardhat scaffolding: blocked on user go-ahead to process
